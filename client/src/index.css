@@ -1,0 +1,231 @@
+/* Dayflow HRMS - Global Styles */
+
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
+
+/* Tailwind Directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base Styles */
+@layer base {
+  * {
+    @apply border-neutral-200;
+  }
+
+  body {
+    @apply bg-neutral-50 text-neutral-900 font-sans antialiased;
+  }
+
+  .dark body {
+    @apply bg-neutral-900 text-neutral-50;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading font-semibold tracking-tight;
+  }
+
+  h1 {
+    @apply text-3xl md:text-4xl;
+  }
+
+  h2 {
+    @apply text-2xl md:text-3xl;
+  }
+
+  h3 {
+    @apply text-xl md:text-2xl;
+  }
+
+  h4 {
+    @apply text-lg md:text-xl;
+  }
+}
+
+/* Component Styles */
+@layer components {
+  /* Card */
+  .card {
+    @apply bg-white dark:bg-neutral-800 rounded-lg shadow-card p-6
+           border border-neutral-200 dark:border-neutral-700
+           transition-all duration-300;
+  }
+
+  .card:hover {
+    @apply shadow-card-hover -translate-y-0.5;
+  }
+
+  /* Button Base */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2
+           px-4 py-2 rounded-lg font-medium
+           transition-all duration-300
+           focus:outline-none focus:ring-2 focus:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn:hover:not(:disabled) {
+    @apply scale-[1.02];
+  }
+
+  .btn:active:not(:disabled) {
+    @apply scale-[0.98];
+  }
+
+  /* Primary Button */
+  .btn-primary {
+    @apply btn bg-primary-500 text-white
+           hover:bg-primary-600
+           focus:ring-primary-500;
+  }
+
+  /* Secondary Button */
+  .btn-secondary {
+    @apply btn bg-secondary-500 text-white
+           hover:bg-secondary-600
+           focus:ring-secondary-500;
+  }
+
+  /* Outline Button */
+  .btn-outline {
+    @apply btn border border-neutral-300 dark:border-neutral-600
+           text-neutral-700 dark:text-neutral-300
+           hover:bg-neutral-100 dark:hover:bg-neutral-700
+           focus:ring-neutral-500;
+  }
+
+  /* Ghost Button */
+  .btn-ghost {
+    @apply btn text-neutral-600 dark:text-neutral-400
+           hover:bg-neutral-100 dark:hover:bg-neutral-800
+           focus:ring-neutral-500;
+  }
+
+  /* Input */
+  .input {
+    @apply w-full px-4 py-2 rounded-lg
+           border border-neutral-300 dark:border-neutral-600
+           bg-white dark:bg-neutral-800
+           text-neutral-900 dark:text-neutral-100
+           placeholder:text-neutral-400 dark:placeholder:text-neutral-500
+           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+           transition-all duration-200;
+  }
+
+  /* Label */
+  .label {
+    @apply block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-success-100 text-success-600 dark:bg-success-500/20 dark:text-success-400;
+  }
+
+  .badge-warning {
+    @apply badge bg-warning-100 text-warning-600 dark:bg-warning-500/20 dark:text-warning-400;
+  }
+
+  .badge-error {
+    @apply badge bg-error-100 text-error-600 dark:bg-error-500/20 dark:text-error-400;
+  }
+
+  .badge-primary {
+    @apply badge bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-400;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    @apply fixed left-0 top-0 h-screen w-[280px]
+           bg-white dark:bg-neutral-900
+           border-r border-neutral-200 dark:border-neutral-700
+           flex flex-col z-40;
+  }
+
+  /* Header */
+  .header {
+    @apply h-16 bg-white dark:bg-neutral-900
+           border-b border-neutral-200 dark:border-neutral-700
+           flex items-center justify-between px-6;
+  }
+
+  /* Table */
+  .table-container {
+    @apply overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-700;
+  }
+
+  .table {
+    @apply min-w-full divide-y divide-neutral-200 dark:divide-neutral-700;
+  }
+
+  .table th {
+    @apply px-6 py-3 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider bg-neutral-50 dark:bg-neutral-800;
+  }
+
+  .table td {
+    @apply px-6 py-4 whitespace-nowrap text-sm text-neutral-900 dark:text-neutral-100;
+  }
+
+  .table tbody tr {
+    @apply bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    @apply fixed inset-0 bg-black/50 backdrop-blur-sm z-50
+           flex items-center justify-center p-4;
+  }
+
+  .modal {
+    @apply bg-white dark:bg-neutral-800 rounded-xl shadow-modal
+           max-w-lg w-full max-h-[90vh] overflow-y-auto
+           animate-scale-in;
+  }
+
+  /* Skeleton Loading */
+  .skeleton {
+    @apply animate-pulse bg-neutral-200 dark:bg-neutral-700 rounded;
+  }
+}
+
+/* Utility Classes */
+@layer utilities {
+  /* Animations */
+  .animate-fade-in-up {
+    animation: fadeInUp 0.4s ease-out forwards;
+  }
+
+  .animate-slide-in-right {
+    animation: slideInRight 0.3s ease-out forwards;
+  }
+
+  /* Gradient Text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-500 to-secondary-500;
+  }
+
+  /* Gradient Background */
+  .bg-gradient-primary {
+    @apply bg-gradient-to-r from-primary-500 to-secondary-500;
+  }
+
+  /* Glass Effect */
+  .glass {
+    @apply bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg;
+  }
+
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
