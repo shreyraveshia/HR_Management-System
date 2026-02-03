@@ -8,13 +8,8 @@ import { Router } from 'express';
 import {
     getDashboardStats,
     getAttendanceTrends,
-    getLeaveSummary,
-    getDepartmentStats,
-    getEmployeeGrowth,
-    getPayrollInsights,
-    getAttendanceHeatmap,
-    getTopPerformers,
-    exportAnalyticsReport,
+    getSalaryDistribution,
+    getLeaveStats
 } from '../controllers/analytics.controller';
 import { isAuthenticated, authorizeRoles } from '../middlewares/auth.middleware';
 
@@ -25,65 +20,30 @@ router.use(isAuthenticated, authorizeRoles('admin', 'hr'));
 
 /**
  * @route   GET /api/analytics/dashboard
- * @desc    Get dashboard statistics
+ * @desc    Get dashboard statistics (Headcount, Attendance, Leaves)
  * @access  Private (Admin/HR)
  */
 router.get('/dashboard', getDashboardStats);
 
 /**
  * @route   GET /api/analytics/attendance-trends
- * @desc    Get attendance trends for charts
+ * @desc    Get monthly attendance percentage trends
  * @access  Private (Admin/HR)
  */
 router.get('/attendance-trends', getAttendanceTrends);
 
 /**
- * @route   GET /api/analytics/leave-summary
- * @desc    Get leave summary statistics
+ * @route   GET /api/analytics/salary-distribution
+ * @desc    Get payroll cost distribution by department
  * @access  Private (Admin/HR)
  */
-router.get('/leave-summary', getLeaveSummary);
+router.get('/salary-distribution', getSalaryDistribution);
 
 /**
- * @route   GET /api/analytics/department-stats
- * @desc    Get department-wise statistics
+ * @route   GET /api/analytics/leave-stats
+ * @desc    Get leave utilization statistics
  * @access  Private (Admin/HR)
  */
-router.get('/department-stats', getDepartmentStats);
-
-/**
- * @route   GET /api/analytics/employee-growth
- * @desc    Get employee growth trends
- * @access  Private (Admin/HR)
- */
-router.get('/employee-growth', getEmployeeGrowth);
-
-/**
- * @route   GET /api/analytics/payroll-insights
- * @desc    Get payroll insights and statistics
- * @access  Private (Admin/HR)
- */
-router.get('/payroll-insights', getPayrollInsights);
-
-/**
- * @route   GET /api/analytics/attendance-heatmap
- * @desc    Get attendance heatmap data
- * @access  Private (Admin/HR)
- */
-router.get('/attendance-heatmap', getAttendanceHeatmap);
-
-/**
- * @route   GET /api/analytics/top-performers
- * @desc    Get top performing employees
- * @access  Private (Admin/HR)
- */
-router.get('/top-performers', getTopPerformers);
-
-/**
- * @route   GET /api/analytics/export
- * @desc    Export analytics report
- * @access  Private (Admin/HR)
- */
-router.get('/export', exportAnalyticsReport);
+router.get('/leave-stats', getLeaveStats);
 
 export default router;

@@ -30,7 +30,8 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
 import { cn } from '@/utils/cn';
-import salaryService, { SalaryRecord, CreateSalaryData, SalaryComponents, SalaryDeductions } from '@/services/salaryService';
+import salaryService from '@/services/salaryService';
+import type { SalaryRecord, CreateSalaryData, SalaryComponents, SalaryDeductions } from '@/services/salaryService';
 import * as employeeService from '@/services/employee.service';
 import { TableRowSkeleton, EmptyState, ErrorState } from '@/components/common';
 

@@ -20,7 +20,7 @@ import { Request, Response } from 'express';
 const baseConfig: Partial<Options> = {
     // Use req.ip for IP identification
     keyGenerator: (req: Request): string => {
-        return req.ip || req.socket.remoteAddress || 'unknown';
+        return req.ip || req.socket.remoteAddress || '127.0.0.1';
     },
     // Standard headers (RFC 6585)
     standardHeaders: true,
@@ -28,6 +28,12 @@ const baseConfig: Partial<Options> = {
     legacyHeaders: false,
     // Skip successful requests in the count (optional)
     skipSuccessfulRequests: false,
+    // Disable validation to prevent IPv6 crash and trust proxy errors
+    validate: {
+        xForwardedForHeader: false,
+        trustProxy: false,
+        ip: false,
+    },
 };
 
 /**

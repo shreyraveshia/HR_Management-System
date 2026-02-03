@@ -321,26 +321,7 @@ export default function Dashboard() {
     const handleCheckIn = async () => {
         setIsLoading(true);
         try {
-            // Get location if available
-            let location;
-            if (navigator.geolocation) {
-                const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-                    navigator.geolocation.getCurrentPosition(resolve, reject, {
-                        enableHighAccuracy: true,
-                        timeout: 5000,
-                    });
-                }).catch(() => null);
-
-                if (position) {
-                    location = {
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                        address: 'Office', // Would use reverse geocoding in production
-                    };
-                }
-            }
-
-            await attendanceService.checkIn(location);
+            await attendanceService.checkIn();
             setIsCheckedIn(true);
             setCheckInTime(new Date());
             toast.success('Checked in successfully!');
@@ -486,10 +467,6 @@ export default function Dashboard() {
                                     </motion.button>
                                 </>
                             )}
-                            <p className="text-xs text-neutral-400 flex items-center gap-1">
-                                <MapPin className="w-3 h-3" />
-                                Location will be captured
-                            </p>
                         </div>
                     </div>
                 </motion.div>
