@@ -17,6 +17,7 @@ import Notification from '../models/Notification.model';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { logger } from '../middlewares/logger.middleware';
 import { uploadDocument, deleteByUrl } from '../utils/cloudinary';
+import { fileToDataUri } from '../middlewares/upload.middleware';
 import { sendLeaveNotification } from '../utils/sendEmail';
 import {
     calculateLeaveDays,
@@ -440,7 +441,8 @@ export const uploadLeaveAttachment = async (
         }
 
         // Upload to Cloudinary
-        const uploadResult = await uploadDocument(req.file.buffer, 'dayflow-hrms/leave-attachments');
+        const dataUri = fileToDataUri(req.file);
+        const uploadResult = await uploadDocument(dataUri, 'dayflow-hrms/leave-attachments');
 
         if (!uploadResult.success) {
             res.status(500).json({

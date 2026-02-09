@@ -13,9 +13,6 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || '/api',
     timeout: 30000,
-    headers: {
-        'Content-Type': 'application/json',
-    },
     withCredentials: true,
 });
 
@@ -135,11 +132,10 @@ export const getErrorMessage = (error: unknown): string => {
 /**
  * API Response types
  */
-export interface ApiResponse<T = unknown> {
+export type ApiResponse<T = any> = {
     success: boolean;
     message?: string;
-    data?: T;
-}
+} & T;
 
 export interface PaginatedResponse<T> {
     success: boolean;

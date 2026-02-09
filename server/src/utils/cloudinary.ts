@@ -43,22 +43,15 @@ export const initCloudinary = (): void => {
 // =====================================
 
 /**
- * Upload file buffer to Cloudinary
+ * Upload file to Cloudinary
  * 
- * @param fileBuffer - File buffer from multer memory storage
+ * @param fileData - File buffer or base64 data URI
  * @param folder - Destination folder in Cloudinary
  * @param options - Additional upload options
  * @returns Upload result with public_id and secure_url
- * 
- * @example
- * const result = await uploadToCloudinary(
- *   req.file.buffer,
- *   'dayflow-hrms/profile-pictures',
- *   { width: 200, height: 200, crop: 'fill' }
- * );
  */
 export const uploadToCloudinary = async (
-    fileBuffer: Buffer,
+    fileData: Buffer | string,
     folder: string = 'dayflow-hrms',
     options: {
         width?: number;
@@ -66,17 +59,20 @@ export const uploadToCloudinary = async (
         crop?: string;
         format?: string;
         transformation?: object[];
+        resource_type?: 'image' | 'video' | 'raw' | 'auto';
     } = {}
 ): Promise<UploadResult> => {
     return new Promise((resolve) => {
-        // Convert buffer to base64
-        const base64String = fileBuffer.toString('base64');
-        const dataUri = `data:image/jpeg;base64,${base64String}`;
+        // If it's a buffer, we'll convert it to a generic data URI.
+        // NOTE: It is much better to pass a Data URI directly using fileToDataUri mapping.
+        const fileToUpload = typeof fileData === 'string'
+            ? fileData
+            : `data:application/octet-stream;base64,${fileData.toString('base64')}`;
 
         // Upload options
         const uploadOptions: Record<string, unknown> = {
             folder,
-            resource_type: 'auto',
+            resource_type: options.resource_type || 'auto',
             ...options,
         };
 
@@ -88,13 +84,13 @@ export const uploadToCloudinary = async (
                     height: options.height || 500,
                     crop: options.crop || 'fill',
                     quality: 'auto',
-                    fetch_format: 'auto',
+                    fetch_format: options.format || 'auto',
                 },
             ];
         }
 
         cloudinary.uploader.upload(
-            dataUri,
+            fileToUpload,
             uploadOptions,
             (error: UploadApiErrorResponse | undefined, result: UploadApiResponse | undefined) => {
                 if (error) {
@@ -124,10 +120,10 @@ export const uploadToCloudinary = async (
  * Upload profile picture with optimizations
  */
 export const uploadProfilePicture = async (
-    fileBuffer: Buffer,
+    fileData: string, // Change to take data URI
     userId: string
 ): Promise<UploadResult> => {
-    return uploadToCloudinary(fileBuffer, 'dayflow-hrms/profile-pictures', {
+    return uploadToCloudinary(fileData, `dayflow-hrms/profile-pictures/${userId}`, {
         width: 300,
         height: 300,
         crop: 'fill',
@@ -139,39 +135,11 @@ export const uploadProfilePicture = async (
  * Upload document (PDF, etc.)
  */
 export const uploadDocument = async (
-    fileBuffer: Buffer,
+    fileData: string | Buffer,
     folder: string = 'dayflow-hrms/documents'
 ): Promise<UploadResult> => {
-    return new Promise((resolve) => {
-        const base64String = fileBuffer.toString('base64');
-        const dataUri = `data:application/pdf;base64,${base64String}`;
-
-        cloudinary.uploader.upload(
-            dataUri,
-            {
-                folder,
-                resource_type: 'raw',
-            },
-            (error, result) => {
-                if (error) {
-                    resolve({
-                        success: false,
-                        error: error.message || 'Failed to upload document',
-                    });
-                } else if (result) {
-                    resolve({
-                        success: true,
-                        public_id: result.public_id,
-                        secure_url: result.secure_url,
-                    });
-                } else {
-                    resolve({
-                        success: false,
-                        error: 'Unknown upload error',
-                    });
-                }
-            }
-        );
+    return uploadToCloudinary(fileData, folder, {
+        resource_type: 'auto', // Changed from 'raw' to 'auto' to support images as documents
     });
 };
 

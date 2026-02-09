@@ -16,6 +16,7 @@ import {
     Settings,
     X,
     Briefcase,
+    Megaphone,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/utils/cn';
@@ -38,6 +39,7 @@ const employeeNavItems: NavItem[] = [
     { name: 'My Attendance', path: '/attendance', icon: <Clock className="w-5 h-5" /> },
     { name: 'My Leaves', path: '/leaves', icon: <Calendar className="w-5 h-5" /> },
     { name: 'My Payroll', path: '/payroll', icon: <DollarSign className="w-5 h-5" /> },
+    { name: 'Company Calendar', path: '/admin/calendar', icon: <Calendar className="w-5 h-5" /> },
     { name: 'Profile', path: '/profile', icon: <UserCircle className="w-5 h-5" /> },
 ];
 
@@ -47,6 +49,8 @@ const adminNavItems: NavItem[] = [
     { name: 'Attendance', path: '/admin/attendance', icon: <Clock className="w-5 h-5" /> },
     { name: 'Leave Approvals', path: '/admin/leaves', icon: <Calendar className="w-5 h-5" /> },
     { name: 'Payroll', path: '/admin/payroll', icon: <DollarSign className="w-5 h-5" /> },
+    { name: 'Announcements', path: '/admin/announcements', icon: <Megaphone className="w-5 h-5" /> },
+    { name: 'Company Calendar', path: '/admin/calendar', icon: <Calendar className="w-5 h-5" /> },
     { name: 'Analytics', path: '/admin/analytics', icon: <BarChart3 className="w-5 h-5" /> },
 ];
 

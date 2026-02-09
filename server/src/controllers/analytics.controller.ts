@@ -11,7 +11,7 @@ import Attendance from '../models/Attendance.model';
 import Leave from '../models/Leave.model';
 import Salary from '../models/Salary.model';
 import catchAsync from '../utils/catchAsync';
-import AppError from '../utils/appError';
+import AppError from '../utils/AppError';
 
 /**
  * Get Dashboard Quick Stats
@@ -33,7 +33,7 @@ export const getDashboardStats = catchAsync(async (req: Request, res: Response, 
         leavesToday,
         pendingLeaves
     ] = await Promise.all([
-        User.countDocuments({ role: { $ne: 'admin' }, isVerified: true }),
+        User.countDocuments({ role: { $ne: 'admin' } }),
         Attendance.countDocuments({
             date: { $gte: today, $lt: tomorrow },
             status: { $in: ['present', 'half-day'] }

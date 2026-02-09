@@ -36,7 +36,7 @@ export const analyticsService = {
      */
     getDashboardStats: async () => {
         const response = await api.get('/analytics/dashboard');
-        return response.data;
+        return response.data.data;
     },
 
     /**
@@ -44,7 +44,7 @@ export const analyticsService = {
      */
     getAttendanceTrends: async () => {
         const response = await api.get('/analytics/attendance-trends');
-        return response.data;
+        return response.data.data;
     },
 
     /**
@@ -52,7 +52,7 @@ export const analyticsService = {
      */
     getSalaryDistribution: async () => {
         const response = await api.get('/analytics/salary-distribution');
-        return response.data;
+        return response.data.data;
     },
 
     /**
@@ -60,7 +60,7 @@ export const analyticsService = {
      */
     getLeaveStats: async () => {
         const response = await api.get('/analytics/leave-stats');
-        return response.data;
+        return response.data.data;
     },
 };
 

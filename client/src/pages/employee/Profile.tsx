@@ -17,17 +17,14 @@ import {
     MapPin,
     Briefcase,
     Building2,
-    Clock,
     Copy,
     Check,
     Camera,
     Edit3,
     Save,
-    X,
     FileText,
     Upload,
     Download,
-    Trash2,
     Eye,
     EyeOff,
     Sun,
@@ -35,10 +32,9 @@ import {
     Monitor,
     Bell,
     Lock,
-    Globe,
-    Users,
     Award,
     BadgeCheck,
+    Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -112,11 +108,6 @@ const tabs: Tab[] = [
     { id: 'settings', label: 'Settings', icon: Lock },
 ];
 
-const mockDocuments: Document[] = [
-    { id: '1', name: 'Aadhar Card', type: 'image', url: '/docs/aadhar.jpg', uploadedAt: '2024-01-15', size: '1.2 MB' },
-    { id: '2', name: 'PAN Card', type: 'image', url: '/docs/pan.jpg', uploadedAt: '2024-01-15', size: '0.8 MB' },
-    { id: '3', name: 'Offer Letter', type: 'pdf', url: '/docs/offer.pdf', uploadedAt: '2024-01-10', size: '2.1 MB' },
-];
 
 // =====================================
 // HELPERS
@@ -519,11 +510,12 @@ function JobInformationTab() {
 }
 
 function DocumentsTab() {
-    const [documents] = useState<Document[]>(mockDocuments);
+    const { user, updateUser } = useAuthStore();
     const [isUploading, setIsUploading] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const idProofRef = useRef<HTMLInputElement>(null);
+    const certificatesRef = useRef<HTMLInputElement>(null);
 
-    const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'idProof' | 'certificates') => {
         const file = e.target.files?.[0];
         if (!file) return;
 
@@ -535,42 +527,123 @@ function DocumentsTab() {
 
         setIsUploading(true);
         try {
-            // Simulate upload
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-            toast.success('Document uploaded successfully');
-        } catch {
-            toast.error('Failed to upload document');
+            const data = type === 'idProof' ? { idProof: file } : { certificates: [file] };
+            const response = await userService.uploadDocuments(user?._id || '', data);
+
+            if (response.success) {
+                updateUser({ documents: response.documents });
+                toast.success('Document uploaded successfully');
+            } else {
+                toast.error(response.message || 'Failed to upload document');
+            }
+        } catch (error: any) {
+            console.error('Document upload error:', error);
+            // Toast is handled by api interceptor
         } finally {
             setIsUploading(false);
+            if (idProofRef.current) idProofRef.current.value = '';
+            if (certificatesRef.current) certificatesRef.current.value = '';
         }
     };
 
+    const handleDeleteDocument = async (type: 'idProof' | 'certificate', url: string) => {
+        if (!window.confirm('Are you sure you want to delete this document? This action cannot be undone.')) {
+            return;
+        }
+
+        try {
+            const response = await userService.deleteDocument(user?._id || '', type, url);
+            if (response.success) {
+                updateUser({ documents: response.documents });
+                toast.success('Document deleted successfully');
+            } else {
+                toast.error(response.message || 'Failed to delete document');
+            }
+        } catch (error: any) {
+            console.error('Document deletion error:', error);
+            // Error toast handled by api interceptor
+        }
+    };
+
+    const documents = useMemo(() => {
+        const docs: any[] = [];
+        if (user?.documents?.idProof) {
+            docs.push({
+                id: 'id-proof',
+                name: 'ID Proof',
+                type: user.documents.idProof.toLowerCase().includes('.pdf') ? 'pdf' : 'image',
+                url: user.documents.idProof,
+                uploadedAt: 'N/A',
+                size: 'N/A',
+                docType: 'idProof' as const
+            });
+        }
+        if (user?.documents?.certificates) {
+            user.documents.certificates.forEach((cert, index) => {
+                docs.push({
+                    id: `cert-${index}`,
+                    name: `Certificate ${index + 1}`,
+                    type: cert.toLowerCase().includes('.pdf') ? 'pdf' : 'image',
+                    url: cert,
+                    uploadedAt: 'N/A',
+                    size: 'N/A',
+                    docType: 'certificate' as const
+                });
+            });
+        }
+        return docs;
+    }, [user?.documents]);
+
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-            {/* Upload Button */}
-            <div className="flex justify-between items-center">
-                <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">My Documents</h3>
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    onChange={handleUpload}
-                    className="hidden"
-                />
-                <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploading}
-                    className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors disabled:opacity-50"
-                >
-                    {isUploading ? (
-                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
+            {/* Upload Section */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-between bg-neutral-50 dark:bg-neutral-800/50 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700">
+                <div className="space-y-1">
+                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">Upload Documents</h3>
+                    <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                        Upload your ID proof and professional certificates (Max 5MB each)
+                    </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <input
+                        ref={idProofRef}
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.pdf"
+                        onChange={(e) => handleUpload(e, 'idProof')}
+                        className="hidden"
+                    />
+                    <input
+                        ref={certificatesRef}
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.pdf"
+                        onChange={(e) => handleUpload(e, 'certificates')}
+                        className="hidden"
+                    />
+                    <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => idProofRef.current?.click()}
+                        disabled={isUploading}
+                        className="flex items-center gap-2 px-4 py-2 bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-white rounded-xl font-medium hover:bg-neutral-300 dark:hover:bg-neutral-600 transition-colors disabled:opacity-50"
+                    >
                         <Upload className="w-4 h-4" />
-                    )}
-                    Upload Document
-                </motion.button>
+                        ID Proof
+                    </motion.button>
+                    <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => certificatesRef.current?.click()}
+                        disabled={isUploading}
+                        className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors disabled:opacity-50"
+                    >
+                        {isUploading ? (
+                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        ) : (
+                            <Upload className="w-4 h-4" />
+                        )}
+                        Certificates
+                    </motion.button>
+                </div>
             </div>
 
             {/* Documents Grid */}
@@ -578,7 +651,7 @@ function DocumentsTab() {
                 {documents.map((doc) => (
                     <div
                         key={doc.id}
-                        className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:shadow-md transition-shadow"
+                        className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:shadow-md transition-all group"
                     >
                         <div className="flex items-start justify-between mb-3">
                             <div className={cn(
@@ -590,27 +663,48 @@ function DocumentsTab() {
                                     doc.type === 'pdf' ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'
                                 )} />
                             </div>
-                            <div className="flex gap-1">
-                                <button className="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors">
+                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <a
+                                    href={doc.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                                    title="View Document"
+                                >
+                                    <Eye className="w-4 h-4 text-neutral-500" />
+                                </a>
+                                <a
+                                    href={doc.url.replace('/upload/', '/upload/fl_attachment/')}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download={doc.name}
+                                    className="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                                    title="Download Document"
+                                >
                                     <Download className="w-4 h-4 text-neutral-500" />
-                                </button>
-                                <button className="p-2 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors">
-                                    <Trash2 className="w-4 h-4 text-red-500" />
+                                </a>
+                                <button
+                                    onClick={() => handleDeleteDocument(doc.docType, doc.url)}
+                                    className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 group/del transition-colors"
+                                    title="Delete document"
+                                >
+                                    <Trash2 className="w-4 h-4 text-neutral-500 group-hover/del:text-red-600 transition-colors" />
                                 </button>
                             </div>
                         </div>
                         <p className="font-medium text-neutral-900 dark:text-white truncate">{doc.name}</p>
                         <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                            {doc.size} • {doc.uploadedAt}
+                            {doc.type.toUpperCase()} • Click to view
                         </p>
                     </div>
                 ))}
             </div>
 
             {documents.length === 0 && (
-                <div className="text-center py-12">
+                <div className="text-center py-12 bg-neutral-50 dark:bg-neutral-800/50 rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700">
                     <FileText className="w-12 h-12 text-neutral-300 dark:text-neutral-600 mx-auto mb-4" />
-                    <p className="text-neutral-500 dark:text-neutral-400">No documents uploaded yet</p>
+                    <p className="text-neutral-500 dark:text-neutral-400 font-medium">No documents uploaded yet</p>
+                    <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Upload your ID Proof and Certificates to get started</p>
                 </div>
             )}
         </motion.div>
@@ -810,7 +904,7 @@ function SettingsTab() {
 // =====================================
 
 export default function Profile() {
-    const { user } = useAuthStore();
+    const { user, updateUser } = useAuthStore();
     const [activeTab, setActiveTab] = useState<TabId>('personal');
     const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
     const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -831,12 +925,19 @@ export default function Profile() {
 
         setIsUploadingAvatar(true);
         try {
-            await userService.uploadProfilePicture(user?._id || '', file);
-            toast.success('Profile picture updated');
-        } catch {
-            toast.error('Failed to upload profile picture');
+            const response = await userService.uploadProfilePicture(user?._id || '', file);
+            if (response.success) {
+                updateUser({ profilePicture: response.profilePicture });
+                toast.success('Profile picture updated');
+            } else {
+                toast.error(response.message || 'Failed to upload profile picture');
+            }
+        } catch (error: any) {
+            console.error('Profile picture upload error:', error);
+            // Toast is handled by api interceptor
         } finally {
             setIsUploadingAvatar(false);
+            if (avatarInputRef.current) avatarInputRef.current.value = '';
         }
     };
 

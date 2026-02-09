@@ -497,7 +497,7 @@ export default function Attendance() {
 
     const { data: attendanceResponse } = useQuery({
         queryKey: ['my-attendance', 'all'],
-        queryFn: () => attendanceService.getMyAttendance({ limit: 1000 })
+        queryFn: () => attendanceService.getMyAttendance({ limit: 100 })
     });
 
     const rawRecords = useMemo(() => (attendanceResponse as any)?.attendance || [], [attendanceResponse]);

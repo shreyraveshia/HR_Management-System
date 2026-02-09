@@ -199,15 +199,27 @@ function SalaryModal({ isOpen, onClose, employees, editingRecord }: {
                     {!isEditing && (
                         <div>
                             <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">Employee *</label>
-                            <select {...register('employeeId')} className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white">
+                            <select
+                                {...register('employeeId')}
+                                className="w-full px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+                            >
                                 <option value="">Select Employee</option>
-                                {employees.map(emp => (
-                                    <option key={emp._id} value={emp._id}>
-                                        {emp.personalDetails.firstName} {emp.personalDetails.lastName} ({emp.employeeId})
-                                    </option>
-                                ))}
+                                {employees && employees.length > 0 ? (
+                                    employees.map(emp => (
+                                        <option key={emp._id} value={emp._id}>
+                                            {emp.personalDetails?.firstName} {emp.personalDetails?.lastName} ({emp.employeeId})
+                                        </option>
+                                    ))
+                                ) : (
+                                    <option disabled>No employees found</option>
+                                )}
                             </select>
                             {errors.employeeId && <p className="text-red-500 text-sm mt-1">{errors.employeeId.message}</p>}
+                            {(!employees || employees.length === 0) && (
+                                <p className="text-amber-500 text-xs mt-1 italic">
+                                    Tip: Ensure employees are registered in Employee Management.
+                                </p>
+                            )}
                         </div>
                     )}
 
@@ -440,7 +452,7 @@ export default function PayrollManagement() {
     // Fetch Employees (for Dropdown)
     const { data: employeesData } = useQuery({
         queryKey: ['employees-list'],
-        queryFn: () => employeeService.getAllEmployees({ limit: 1000 })
+        queryFn: () => employeeService.getAllEmployees({ limit: 100 })
     });
     const employees = (employeesData as any)?.users || [];
 

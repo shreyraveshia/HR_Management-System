@@ -183,6 +183,14 @@ export const uploadResume = createMulterConfig(documentFilter, 5 * 1024 * 1024).
     'resume'
 );
 
+/**
+ * Upload multiple documents (ID Proof, Certificates)
+ */
+export const uploadUserDocumentsMiddleware = createMulterConfig(imageAndDocumentFilter, 10 * 1024 * 1024).fields([
+    { name: 'idProof', maxCount: 1 },
+    { name: 'certificates', maxCount: 10 },
+]);
+
 // =====================================
 // CUSTOM UPLOAD CREATOR
 // =====================================

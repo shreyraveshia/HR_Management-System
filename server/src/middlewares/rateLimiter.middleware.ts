@@ -29,11 +29,7 @@ const baseConfig: Partial<Options> = {
     // Skip successful requests in the count (optional)
     skipSuccessfulRequests: false,
     // Disable validation to prevent IPv6 crash and trust proxy errors
-    validate: {
-        xForwardedForHeader: false,
-        trustProxy: false,
-        ip: false,
-    },
+    validate: false,
 };
 
 /**

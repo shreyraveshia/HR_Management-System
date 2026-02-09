@@ -622,7 +622,7 @@ export default function LeaveApprovals() {
     // Fetch leaves
     const { data: leavesResponse, isLoading } = useQuery({
         queryKey: ['leaves', 'all'], // Fetch all for admin
-        queryFn: () => leaveService.getAllLeaves({ limit: 1000 }), // Get sufficient history
+        queryFn: () => leaveService.getAllLeaves({ limit: 100 }), // Get sufficient history
         retry: 1
     });
 

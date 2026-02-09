@@ -18,11 +18,14 @@ import {
     FileText,
     User,
     ChevronRight,
-    MapPin,
-    X,
     CalendarDays,
-    TrendingUp,
+    Megaphone,
+    X,
+    DollarSign,
+    AlertCircle
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import announcementService from '@/services/announcementService';
 import toast from 'react-hot-toast';
 
 import { useAuthStore } from '@/store/authStore';
@@ -198,6 +201,13 @@ export default function Dashboard() {
     const [isLoading, setIsLoading] = useState(false);
     const [showFabMenu, setShowFabMenu] = useState(false);
 
+    // Fetch announcements
+    const { data: announcementData } = useQuery({
+        queryKey: ['announcements'],
+        queryFn: () => announcementService.getAllAnnouncements({ limit: 3 }),
+    });
+    const announcements = (announcementData as any)?.announcements || [];
+
     // Live clock
     useEffect(() => {
         const interval = setInterval(() => {
@@ -214,9 +224,11 @@ export default function Dashboard() {
         const checkTodayStatus = async () => {
             try {
                 const response = await attendanceService.getTodayStatus();
-                if (response?.attendance?.checkIn) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const data = response as any;
+                if (data?.attendance?.checkIn) {
                     setIsCheckedIn(true);
-                    setCheckInTime(new Date(response.attendance.checkIn));
+                    setCheckInTime(new Date(data.attendance.checkIn));
                 }
             } catch {
                 // No attendance record for today
@@ -538,7 +550,7 @@ export default function Dashboard() {
                     </div>
 
                     <Link
-                        to="/leaves/apply"
+                        to="/leaves"
                         className="mt-4 flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl text-neutral-600 dark:text-neutral-400 hover:border-primary-500 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
                     >
                         <Plus className="w-4 h-4" />
@@ -546,6 +558,43 @@ export default function Dashboard() {
                     </Link>
                 </motion.div>
             </div>
+
+            {/* Announcements Section - New Addition */}
+            <motion.div
+                variants={cardVariants}
+                initial="hidden"
+                animate="visible"
+                className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm"
+            >
+                <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-lg font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
+                        <Megaphone className="w-5 h-5 text-indigo-500" />
+                        Company Announcements
+                    </h2>
+                </div>
+
+                <div className="space-y-4">
+                    {/* We will need to fetch data here. For now I will add the UI structure assuming data is available or add useQuery in component body. 
+                       Wait, I should add useQuery at top level and pass data here or simply check length.
+                       I cannot access 'announcements' variable if I don't define it. 
+                       I should replace the whole file or multiple chunks. 
+                       I'll replace the imports and component body top part separately. 
+                   */}
+                    {((announcements && announcements.length > 0) ? (
+                        announcements.map((announcement: any) => (
+                            <div key={announcement.id} className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h3 className="font-semibold text-neutral-900 dark:text-white">{announcement.title}</h3>
+                                    <span className="text-xs text-neutral-500 dark:text-neutral-400">{new Date(announcement.createdAt).toLocaleDateString()}</span>
+                                </div>
+                                <p className="text-sm text-neutral-600 dark:text-neutral-300 line-clamp-2">{announcement.content}</p>
+                            </div>
+                        ))
+                    ) : (
+                        <div className="text-center py-6 text-neutral-500">No announcements yet.</div>
+                    ))}
+                </div>
+            </motion.div>
 
             {/* Recent Activity */}
             <motion.div
@@ -586,7 +635,8 @@ export default function Dashboard() {
                             className="absolute bottom-16 right-0 flex flex-col gap-3 items-end"
                         >
                             {[
-                                { label: 'Apply for Leave', icon: FileText, path: '/leaves/apply' },
+                                { label: 'Apply for Leave', icon: FileText, path: '/leaves' },
+                                { label: 'My Payroll', icon: DollarSign, path: '/payroll' },
                                 { label: 'View Attendance', icon: Calendar, path: '/attendance' },
                                 { label: 'Update Profile', icon: User, path: '/profile' },
                             ].map((item, index) => (

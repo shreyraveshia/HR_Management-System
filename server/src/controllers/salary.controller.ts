@@ -16,7 +16,9 @@ import Attendance from '../models/Attendance.model';
 import Notification from '../models/Notification.model';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { logger } from '../middlewares/logger.middleware';
-import { sendEmail, salaryProcessedTemplate } from '../utils/sendEmail';
+import { sendEmail, salaryProcessedTemplate, sendLeaveNotification } from '../utils/sendEmail';
+import { generateSalarySlipPDF as generatePDF } from '../utils/pdfGenerator';
+import { uploadDocument } from '../utils/cloudinary';
 import {
     calculateGrossSalary,
     calculateNetSalary,
@@ -308,17 +310,15 @@ export const generateSalarySlipPDF = async (
             }
         );
 
-        // Generate HTML for PDF
-        const html = generateSalarySlipHTML(slipData);
+        // Generate actual PDF
+        const pdfBuffer = await generatePDF(slipData);
 
-        // Return HTML that can be converted to PDF on client-side
-        // For server-side PDF generation, you would use puppeteer or similar
-        res.setHeader('Content-Type', 'text/html');
+        res.setHeader('Content-Type', 'application/pdf');
         res.setHeader(
             'Content-Disposition',
-            `attachment; filename=salary-slip-${salary.month}-${salary.year}.html`
+            `attachment; filename=salary-slip-${salary.month}-${salary.year}.pdf`
         );
-        res.send(html);
+        res.send(pdfBuffer);
     } catch (error) {
         next(error);
     }
@@ -716,25 +716,81 @@ export const markAsPaid = async (
 
         await salary.save();
 
-        // Send notification to employee
-        const user = salary.userId as unknown as {
-            email: string;
-            personalDetails: { firstName: string };
-        };
-
+        // Generate Salary Slip & Send Notification
         try {
-            await sendEmail({
-                to: user.email,
-                subject: `Salary Credited - ${getMonthName(salary.month)} ${salary.year}`,
-                html: salaryProcessedTemplate(
-                    user.personalDetails.firstName,
-                    getMonthName(salary.month),
-                    salary.year,
-                    salary.netSalary.toLocaleString('en-IN')
-                ),
-            });
-        } catch (emailError) {
-            logger.error('Failed to send salary notification', { error: emailError });
+            const fullUser = await User.findById(salary.userId);
+
+            if (fullUser) {
+                // Generate Slip Data
+                const slipData = generateSalarySlipData(
+                    {
+                        month: salary.month,
+                        year: salary.year,
+                        components: salary.components,
+                        deductions: salary.deductions,
+                        grossSalary: salary.grossSalary,
+                        netSalary: salary.netSalary,
+                        paymentStatus: 'paid',
+                        paymentDate: salary.paymentDate || new Date(),
+                        paymentMethod: salary.paymentMethod,
+                        transactionId: salary.transactionId,
+                        attendanceDetails: {
+                            workingDays: salary.attendanceDetails?.totalWorkingDays || 0,
+                            presentDays: salary.attendanceDetails?.presentDays || 0,
+                            leaveDays: salary.attendanceDetails?.paidLeaveDays || 0,
+                            unpaidLeaveDays: salary.attendanceDetails?.unpaidLeaveDays || 0,
+                        },
+                    },
+                    {
+                        firstName: fullUser.personalDetails.firstName,
+                        lastName: fullUser.personalDetails.lastName,
+                        employeeId: fullUser.employeeId,
+                        designation: fullUser.jobDetails.designation,
+                        department: fullUser.jobDetails.department,
+                        email: fullUser.email,
+                        joiningDate: fullUser.jobDetails.joiningDate,
+                    },
+                    {
+                        name: 'Dayflow HRMS',
+                        address: 'Your Company Address',
+                    }
+                );
+
+                // Generate PDF
+                const pdfBuffer = await generatePDF(slipData);
+
+                // Upload to Cloudinary
+                const folder = `dayflow-hrms/payslips/${salary.year}/${salary.month}`;
+                const uploadResult = await uploadDocument(pdfBuffer, folder);
+
+                if (uploadResult.success && uploadResult.secure_url) {
+                    // Save to User's documents
+                    fullUser.documents.payslips.push(uploadResult.secure_url);
+                    await fullUser.save();
+                }
+
+                // Send Email with Attachment
+                await sendEmail({
+                    to: fullUser.email,
+                    subject: `Salary Credited - ${getMonthName(salary.month)} ${salary.year}`,
+                    html: salaryProcessedTemplate(
+                        fullUser.personalDetails.firstName,
+                        getMonthName(salary.month),
+                        salary.year,
+                        salary.netSalary.toLocaleString('en-IN')
+                    ),
+                    attachments: [
+                        {
+                            filename: `Salary_Slip_${getMonthName(salary.month)}_${salary.year}.pdf`,
+                            content: pdfBuffer,
+                            contentType: 'application/pdf',
+                        },
+                    ],
+                });
+            }
+        } catch (error) {
+            logger.error('Failed to generate/upload/email salary slip', { error });
+            // We continue even if this fails, as the payment itself is recorded.
         }
 
         // Emit socket event

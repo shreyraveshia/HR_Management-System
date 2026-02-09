@@ -18,6 +18,7 @@ export interface User {
     personalDetails: PersonalDetails;
     jobDetails: JobDetails;
     profilePicture?: string;
+    documents: IDocuments;
     leaveBalance: LeaveBalance;
     createdAt: Date | string;
     updatedAt: Date | string;
@@ -58,6 +59,11 @@ export interface LeaveBalance {
     maternity?: number;
     paternity?: number;
     compensatory?: number;
+}
+
+export interface IDocuments {
+    idProof?: string;
+    certificates: string[];
 }
 
 // =====================================

@@ -627,7 +627,7 @@ export default function AttendanceManagement() {
     // Fetch Employees
     const { data: employeesResponse } = useQuery({
         queryKey: ['employees', 'all'],
-        queryFn: () => employeeService.getAllEmployees({ limit: 1000 })
+        queryFn: () => employeeService.getAllEmployees({ limit: 100 })
     });
 
     const employees = useMemo(() => (employeesResponse as any)?.users || [], [employeesResponse]);
@@ -635,7 +635,7 @@ export default function AttendanceManagement() {
     // Fetch Attendance
     const { data: attendanceResponse, isLoading } = useQuery({
         queryKey: ['attendance', 'all'],
-        queryFn: () => attendanceService.getAllAttendance({ limit: 1000 })
+        queryFn: () => attendanceService.getAllAttendance({ limit: 100 })
     });
 
     const records = useMemo(() => {

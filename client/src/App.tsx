@@ -41,6 +41,8 @@ const EmployeeManagement = lazy(() => import('./pages/admin/EmployeeManagement')
 const AttendanceManagement = lazy(() => import('./pages/admin/AttendanceManagement'));
 const LeaveApprovals = lazy(() => import('./pages/admin/LeaveApprovals'));
 const PayrollManagement = lazy(() => import('./pages/admin/PayrollManagement'));
+const Announcements = lazy(() => import('./pages/admin/Announcements'));
+const CalendarManagement = lazy(() => import('./pages/admin/CalendarManagement'));
 const Analytics = lazy(() => import('./pages/admin/Analytics'));
 
 // Loading fallback
@@ -108,6 +110,8 @@ function App() {
               <Route path="/admin/attendance" element={<AttendanceManagement />} />
               <Route path="/admin/leaves" element={<LeaveApprovals />} />
               <Route path="/admin/payroll" element={<PayrollManagement />} />
+              <Route path="/admin/announcements" element={<Announcements />} />
+              <Route path="/admin/calendar" element={<CalendarManagement />} />
               <Route path="/admin/analytics" element={<Analytics />} />
             </Route>
           </Route>

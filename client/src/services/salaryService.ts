@@ -122,16 +122,14 @@ export const salaryService = {
      * Get current user's salary (single record)
      */
     getMySalary: async (params?: { month?: number; year?: number }) => {
-        const response = await api.get('/salary/my-salary', { params });
-        return response.data;
+        return await api.get('/salary/my-salary', { params });
     },
 
     /**
      * Get salary slip (JSON)
      */
     getSalarySlip: async (id: string) => {
-        const response = await api.get(`/salary/${id}/slip`);
-        return response.data;
+        return await api.get(`/salary/${id}/slip`);
     },
 
     /**
@@ -161,48 +159,42 @@ export const salaryService = {
      * Get all salaries
      */
     getAllSalaries: async (params?: SalaryQueryParams) => {
-        const response = await api.get('/salary/all', { params });
-        return response.data;
+        return await api.get('/salary/all', { params });
     },
 
     /**
      * Create salary record
      */
     createSalary: async (data: CreateSalaryData) => {
-        const response = await api.post('/salary', data);
-        return response.data;
+        return await api.post('/salary', data);
     },
 
     /**
      * Update salary record
      */
     updateSalary: async (id: string, data: UpdateSalaryData) => {
-        const response = await api.put(`/salary/${id}`, data);
-        return response.data;
+        return await api.put(`/salary/${id}`, data);
     },
 
     /**
      * Delete salary record
      */
     deleteSalary: async (id: string) => {
-        const response = await api.delete(`/salary/${id}`);
-        return response.data;
+        return await api.delete(`/salary/${id}`);
     },
 
     /**
      * Mark salary as paid
      */
     markAsPaid: async (id: string, data: MarkAsPaidData) => {
-        const response = await api.put(`/salary/${id}/pay`, data);
-        return response.data;
+        return await api.put(`/salary/${id}/pay`, data);
     },
 
     /**
      * Get salary statistics
      */
     getSalaryStats: async (params?: { year?: number }) => {
-        const response = await api.get('/salary/stats', { params });
-        return response.data;
+        return await api.get('/salary/stats', { params });
     },
 
     /**
@@ -227,10 +219,9 @@ export const salaryService = {
      * Get user's yearly salary breakdown
      */
     getUserYearlySalary: async (userId: string, year?: number) => {
-        const response = await api.get(`/salary/user/${userId}/yearly`, {
+        return await api.get(`/salary/user/${userId}/yearly`, {
             params: { year },
         });
-        return response.data as YearlySalaryData;
     },
 };
 

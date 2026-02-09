@@ -98,10 +98,10 @@ export default function Analytics() {
     });
 
     const isLoading = statsLoading || trendsLoading || salaryLoading || leaveLoading;
-    const stats = (dashboardStats as any)?.data;
-    const trends = (attendanceTrends as any)?.data || [];
-    const salaryData = (salaryDist as any)?.data || [];
-    const leaveData = (leaveStats as any)?.data || [];
+    const stats = (dashboardStats as any);
+    const trends = (attendanceTrends as any) || [];
+    const salaryData = (salaryDist as any) || [];
+    const leaveData = (leaveStats as any) || [];
 
     if (isLoading) return <LoadingSpinner />;
 

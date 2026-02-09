@@ -16,10 +16,8 @@ import Attendance from '../models/Attendance.model';
 import Leave from '../models/Leave.model';
 import Salary from '../models/Salary.model';
 import { AuthRequest } from '../middlewares/auth.middleware';
-import {
-    uploadProfilePicture as uploadToCloudinary,
-    deleteByUrl,
-} from '../utils/cloudinary';
+import { uploadToCloudinary, uploadDocument, deleteByUrl, uploadProfilePicture as uploadToCloudinaryProfile } from '../utils/cloudinary';
+import { fileToDataUri } from '../middlewares/upload.middleware';
 import { logger } from '../middlewares/logger.middleware';
 
 // =====================================
@@ -120,7 +118,7 @@ export const getAllUsers = async (
         } = req.query;
 
         const pageNum = Math.max(1, parseInt(page, 10));
-        const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10)));
+        const limitNum = Math.min(1000, Math.max(1, parseInt(limit, 10)));
         const skip = (pageNum - 1) * limitNum;
 
         // Build query
@@ -432,7 +430,8 @@ export const uploadUserProfilePicture = async (
         }
 
         // Upload new profile picture
-        const uploadResult = await uploadToCloudinary(req.file.buffer, id);
+        const dataUri = fileToDataUri(req.file);
+        const uploadResult = await uploadToCloudinaryProfile(dataUri, id);
 
         if (!uploadResult.success) {
             res.status(500).json({
@@ -684,13 +683,238 @@ export const updateLeaveBalance = async (
     }
 };
 
+/**
+ * @desc    Upload user documents (ID Proof, Certificates)
+ * @route   POST /api/users/:id/documents
+ * @access  Private (self or Admin)
+ */
+export const uploadUserDocuments = async (
+    req: AuthRequest & { params: IdParams },
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const requestingUser = req.user;
+
+        // Validate ObjectId
+        if (!Types.ObjectId.isValid(id)) {
+            res.status(400).json({
+                success: false,
+                message: 'Invalid user ID',
+            });
+            return;
+        }
+
+        // Check permission
+        const isAdmin = requestingUser?.role === 'admin' || requestingUser?.role === 'hr';
+        const isSelf = requestingUser?._id.toString() === id;
+
+        if (!isAdmin && !isSelf) {
+            res.status(403).json({
+                success: false,
+                message: 'You do not have permission to upload documents for this user',
+            });
+            return;
+        }
+
+        const user = await User.findById(id);
+        if (!user) {
+            res.status(404).json({
+                success: false,
+                message: 'User not found',
+            });
+            return;
+        }
+
+        // Ensure documents object exists (for old users)
+        if (!user.documents) {
+            user.documents = { idProof: '', certificates: [] };
+        }
+
+        const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+
+        if (!files || Object.keys(files).length === 0) {
+            res.status(400).json({
+                success: false,
+                message: 'No files were uploaded',
+            });
+            return;
+        }
+
+        // Handle ID Proof
+        if (files['idProof'] && files['idProof'][0]) {
+            // Delete old ID proof if exists
+            if (user.documents?.idProof && user.documents.idProof.includes('cloudinary.com')) {
+                await deleteByUrl(user.documents.idProof);
+            }
+
+            const dataUri = fileToDataUri(files['idProof'][0]);
+            const uploadResult = await uploadDocument(dataUri, `dayflow/documents/${id}/id-proof`);
+
+            if (!uploadResult.success) {
+                res.status(500).json({
+                    success: false,
+                    message: `Failed to upload ID proof: ${uploadResult.error}`,
+                });
+                return;
+            }
+
+            user.documents.idProof = uploadResult.secure_url!;
+        }
+
+        // Handle Certificates
+        if (files['certificates'] && files['certificates'].length > 0) {
+            const uploadPromises = files['certificates'].map(file => {
+                const dataUri = fileToDataUri(file);
+                return uploadDocument(dataUri, `dayflow/documents/${id}/certificates`);
+            });
+            const results = await Promise.all(uploadPromises);
+
+            const failedUploads = results.filter(res => !res.success);
+            if (failedUploads.length > 0) {
+                res.status(500).json({
+                    success: false,
+                    message: `Failed to upload ${failedUploads.length} certificate(s): ${failedUploads[0].error}`,
+                });
+                return;
+            }
+
+            const newCertUrls = results
+                .map(res => res.secure_url!);
+
+            user.documents.certificates = [...(user.documents.certificates || []), ...newCertUrls];
+        }
+
+        await user.save({ validateBeforeSave: false });
+
+        logger.info('User documents updated', { userId: id });
+
+        res.status(200).json({
+            success: true,
+            message: 'Documents uploaded successfully',
+            documents: user.documents,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Delete a user document (ID Proof or Certificate)
+ * 
+ * @route   DELETE /api/users/:id/documents
+ * @access  Private (Self or Admin)
+ */
+export const deleteUserDocument = async (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const { type, url } = req.body;
+        const requestingUser = req.user;
+
+        if (!type || !url) {
+            res.status(400).json({
+                success: false,
+                message: 'Document type and URL are required',
+            });
+            return;
+        }
+
+        // Validate ObjectId
+        if (!Types.ObjectId.isValid(id)) {
+            res.status(400).json({
+                success: false,
+                message: 'Invalid user ID',
+            });
+            return;
+        }
+
+        // Check permission
+        const isAdmin = requestingUser?.role === 'admin';
+        const isSelf = requestingUser?._id.toString() === id;
+
+        if (!isAdmin && !isSelf) {
+            res.status(403).json({
+                success: false,
+                message: 'You can only delete your own documents',
+            });
+            return;
+        }
+
+        const user = await User.findById(id);
+        if (!user) {
+            res.status(404).json({
+                success: false,
+                message: 'User not found',
+            });
+            return;
+        }
+
+        // Delete from Cloudinary
+        const deleteResult = await deleteByUrl(url);
+        if (!deleteResult.success) {
+            res.status(500).json({
+                success: false,
+                message: `Failed to delete from Cloudinary: ${deleteResult.error}`,
+            });
+            return;
+        }
+
+        // Update User record
+        if (type === 'idProof') {
+            if (user.documents.idProof === url) {
+                user.documents.idProof = '';
+            } else {
+                res.status(400).json({
+                    success: false,
+                    message: 'URL does not match current ID Proof',
+                });
+                return;
+            }
+        } else if (type === 'certificate') {
+            const initialCount = user.documents.certificates.length;
+            user.documents.certificates = user.documents.certificates.filter(c => c !== url);
+
+            if (user.documents.certificates.length === initialCount) {
+                res.status(400).json({
+                    success: false,
+                    message: 'URL not found in certificates',
+                });
+                return;
+            }
+        } else {
+            res.status(400).json({
+                success: false,
+                message: 'Invalid document type. Use "idProof" or "certificate"',
+            });
+            return;
+        }
+
+        await user.save({ validateBeforeSave: false });
+
+        res.status(200).json({
+            success: true,
+            message: 'Document deleted successfully',
+            documents: user.documents,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export default {
     getAllUsers,
     getUserById,
     updateUser,
     deleteUser,
     uploadUserProfilePicture,
+    uploadUserDocuments,
     getEmployeesByDepartment,
     getUserStats,
     updateLeaveBalance,
+    deleteUserDocument,
 };

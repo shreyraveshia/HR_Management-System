@@ -155,12 +155,11 @@ export const uploadProfilePicture = async (
     const formData = new FormData();
     formData.append('profilePicture', file);
 
-    const response = await api.post(`/users/${id}/profile-picture`, formData, {
+    return await api.post(`/users/${id}/profile-picture`, formData, {
         headers: {
             'Content-Type': 'multipart/form-data',
         },
     });
-    return response.data;
 };
 
 /**
@@ -169,16 +168,14 @@ export const uploadProfilePicture = async (
 export const getEmployeesByDepartment = async (
     department: string
 ): Promise<{ success: boolean; count: number; employees: Employee[] }> => {
-    const response = await api.get(`/users/department/${department}`);
-    return response.data;
+    return await api.get(`/users/department/${department}`);
 };
 
 /**
  * Get employee statistics
  */
 export const getEmployeeStats = async (id: string): Promise<{ success: boolean; stats: any }> => {
-    const response = await api.get(`/users/${id}/stats`);
-    return response.data;
+    return await api.get(`/users/${id}/stats`);
 };
 
 /**
@@ -188,8 +185,7 @@ export const updateLeaveBalance = async (
     id: string,
     leaveBalance: { paid?: number; sick?: number; casual?: number; unpaid?: number }
 ): Promise<{ success: boolean; message: string; user: any }> => {
-    const response = await api.put(`/users/${id}/leave-balance`, leaveBalance);
-    return response.data;
+    return await api.put(`/users/${id}/leave-balance`, leaveBalance);
 };
 
 export default {

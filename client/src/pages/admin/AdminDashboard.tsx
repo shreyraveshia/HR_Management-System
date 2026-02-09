@@ -4,7 +4,8 @@
  * Comprehensive dashboard with real-time stats, charts, and activity feed
  */
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -41,9 +42,10 @@ import {
     BarChart,
     Bar,
 } from 'recharts';
-import { format, subDays } from 'date-fns';
+import { format } from 'date-fns';
 
 import { useAuthStore } from '@/store/authStore';
+import { analyticsService } from '@/services/analyticsService';
 import { cn } from '@/utils/cn';
 
 // =====================================
@@ -71,33 +73,12 @@ interface Activity {
 }
 
 // =====================================
-// MOCK DATA
+// CONSTANTS
 // =====================================
 
-const generateAttendanceTrends = () => {
-    return Array.from({ length: 30 }, (_, i) => ({
-        date: format(subDays(new Date(), 29 - i), 'MMM dd'),
-        rate: Math.floor(Math.random() * 15) + 80,
-    }));
-};
+const CHART_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
 
-const departmentData = [
-    { name: 'Engineering', value: 45 },
-    { name: 'Sales', value: 28 },
-    { name: 'Marketing', value: 20 },
-    { name: 'HR', value: 15 },
-    { name: 'Finance', value: 18 },
-    { name: 'Operations', value: 19 },
-];
-
-const leaveData = [
-    { type: 'Paid', approved: 25, pending: 5, rejected: 3 },
-    { type: 'Sick', approved: 18, pending: 3, rejected: 2 },
-    { type: 'Casual', approved: 22, pending: 4, rejected: 1 },
-    { type: 'Unpaid', approved: 5, pending: 1, rejected: 0 },
-];
-
-const recentActivities: Activity[] = [
+const RECENT_ACTIVITIES: Activity[] = [
     {
         id: '1',
         type: 'employee',
@@ -126,33 +107,12 @@ const recentActivities: Activity[] = [
         timestamp: '2 hours ago',
         user: { name: 'Emily Chen', initials: 'EC' },
     },
-    {
-        id: '5',
-        type: 'payroll',
-        message: 'January payroll processing completed',
-        timestamp: '3 hours ago',
-        user: { name: 'Finance', initials: 'FN' },
-    },
-    {
-        id: '6',
-        type: 'employee',
-        message: 'Profile updated for David Brown',
-        timestamp: '4 hours ago',
-        user: { name: 'David Brown', initials: 'DB' },
-    },
 ];
 
-const upcomingLeaves = [
+const UPCOMING_LEAVES = [
     { date: '2024-02-10', count: 3, employees: ['John D.', 'Sarah W.', 'Mike J.'] },
     { date: '2024-02-12', count: 2, employees: ['Emily C.', 'David B.'] },
-    { date: '2024-02-15', count: 5, employees: ['Alice K.', 'Bob M.', '+3 more'] },
 ];
-
-// =====================================
-// CONSTANTS
-// =====================================
-
-const CHART_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
 
 const ACTIVITY_ICONS: Record<string, { icon: React.ElementType; bg: string; color: string }> = {
     employee: { icon: UserPlus, bg: 'bg-blue-100 dark:bg-blue-500/20', color: 'text-blue-600 dark:text-blue-400' },
@@ -295,24 +255,60 @@ export default function AdminDashboard() {
     const { user } = useAuthStore();
     const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const attendanceTrends = useMemo(() => generateAttendanceTrends(), []);
+    // Fetch Dashboard Stats
+    const { data: statsData, isLoading: statsLoading, refetch: refetchStats } = useQuery({
+        queryKey: ['admin-stats'],
+        queryFn: analyticsService.getDashboardStats,
+    });
+
+    // Fetch Attendance Trends
+    const { data: trendsData, isLoading: trendsLoading } = useQuery({
+        queryKey: ['attendance-trends'],
+        queryFn: analyticsService.getAttendanceTrends,
+    });
+
+    // Fetch Salary Distribution
+    const { data: salaryData, isLoading: salaryLoading } = useQuery({
+        queryKey: ['salary-distribution'],
+        queryFn: analyticsService.getSalaryDistribution,
+    });
+
+    // Fetch Leave Stats
+    const { data: leaveStatsData, isLoading: leaveLoading } = useQuery({
+        queryKey: ['leave-stats'],
+        queryFn: analyticsService.getLeaveStats,
+    });
+
+    const totalMonthlyCost = Array.isArray(salaryData)
+        ? salaryData.reduce((sum: number, item: any) => sum + (item.value || 0), 0)
+        : 0;
+
     const firstName = user?.personalDetails?.firstName || 'Admin';
 
-    const stats: StatCard[] = [
+    if (statsLoading || trendsLoading || salaryLoading || leaveLoading) {
+        return (
+            <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
+                <RefreshCw className="w-10 h-10 text-primary-600 animate-spin" />
+                <p className="text-neutral-500 dark:text-neutral-400 font-medium">Loading organization data...</p>
+            </div>
+        );
+    }
+
+    const statCards: StatCard[] = [
         {
             id: 'total-employees',
             title: 'Total Employees',
-            value: '145',
+            value: statsData?.totalEmployees || 0,
             icon: Users,
             gradient: 'bg-gradient-to-br from-blue-500 to-blue-600',
-            trend: { value: 12, positive: true, text: '+12 this month' },
+            trend: { value: 0, positive: true, text: 'Total joined' },
             link: '/admin/employees',
         },
         {
             id: 'present-today',
             title: 'Present Today',
-            value: '132',
-            subtitle: '91% attendance',
+            value: statsData?.attendanceToday || 0,
+            subtitle: `${statsData?.attendanceToday && statsData?.totalEmployees ? Math.round((statsData.attendanceToday / statsData.totalEmployees) * 100) : 0}% attendance`,
             icon: CheckCircle,
             gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600',
             live: true,
@@ -321,7 +317,7 @@ export default function AdminDashboard() {
         {
             id: 'on-leave',
             title: 'On Leave Today',
-            value: '8',
+            value: statsData?.leavesToday || 0,
             icon: Briefcase,
             gradient: 'bg-gradient-to-br from-purple-500 to-pink-600',
             link: '/admin/leaves',
@@ -329,7 +325,7 @@ export default function AdminDashboard() {
         {
             id: 'pending-approvals',
             title: 'Pending Approvals',
-            value: '5',
+            value: statsData?.pendingLeaves || 0,
             subtitle: 'Leave requests',
             icon: Clock,
             gradient: 'bg-gradient-to-br from-amber-500 to-orange-600',
@@ -338,26 +334,25 @@ export default function AdminDashboard() {
         {
             id: 'payroll',
             title: 'Total Payroll',
-            value: '₹45,00,000',
-            subtitle: 'This month',
+            value: totalMonthlyCost > 0 ? `₹${totalMonthlyCost.toLocaleString('en-IN')}` : '₹0',
+            subtitle: 'Estimate',
             icon: DollarSign,
             gradient: 'bg-gradient-to-br from-indigo-500 to-violet-600',
             link: '/admin/payroll',
         },
         {
-            id: 'late-arrivals',
-            title: 'Late Arrivals',
-            value: '15',
-            subtitle: '10% of present',
+            id: 'absent-today',
+            title: 'Absent Today',
+            value: statsData?.absentToday || 0,
+            subtitle: 'Not checked in',
             icon: AlertCircle,
             gradient: 'bg-gradient-to-br from-red-500 to-rose-600',
-            trend: { value: 3, positive: false, text: '+3 from yesterday' },
         },
     ];
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await refetchStats();
         setIsRefreshing(false);
     };
 
@@ -392,7 +387,7 @@ export default function AdminDashboard() {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {stats.map((stat, index) => (
+                {statCards.map((stat, index) => (
                     <StatCardComponent key={stat.id} card={stat} index={index} />
                 ))}
             </div>
@@ -417,10 +412,10 @@ export default function AdminDashboard() {
                         </Link>
                     </div>
                     <ResponsiveContainer width="100%" height={300}>
-                        <LineChart data={attendanceTrends}>
+                        <LineChart data={trendsData}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                             <XAxis
-                                dataKey="date"
+                                dataKey="name"
                                 tick={{ fontSize: 12, fill: '#9ca3af' }}
                                 tickLine={false}
                                 axisLine={{ stroke: '#e5e7eb' }}
@@ -429,18 +424,12 @@ export default function AdminDashboard() {
                                 tick={{ fontSize: 12, fill: '#9ca3af' }}
                                 tickLine={false}
                                 axisLine={{ stroke: '#e5e7eb' }}
-                                domain={[60, 100]}
+                                domain={[0, 100]}
                             />
                             <Tooltip content={<CustomTooltip />} />
-                            <defs>
-                                <linearGradient id="colorRate" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
                             <Line
                                 type="monotone"
-                                dataKey="rate"
+                                dataKey="percentage"
                                 name="Attendance %"
                                 stroke="#6366f1"
                                 strokeWidth={3}
@@ -464,7 +453,7 @@ export default function AdminDashboard() {
                     <ResponsiveContainer width="100%" height={300}>
                         <PieChart>
                             <Pie
-                                data={departmentData}
+                                data={salaryData || []}
                                 cx="50%"
                                 cy="50%"
                                 innerRadius={60}
@@ -472,7 +461,7 @@ export default function AdminDashboard() {
                                 paddingAngle={2}
                                 dataKey="value"
                             >
-                                {departmentData.map((_, index) => (
+                                {(salaryData || []).map((_: any, index: number) => (
                                     <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                                 ))}
                             </Pie>
@@ -495,10 +484,10 @@ export default function AdminDashboard() {
                         Leave Statistics This Month
                     </h2>
                     <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={leaveData}>
+                        <BarChart data={leaveStatsData || []}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                             <XAxis
-                                dataKey="type"
+                                dataKey="name"
                                 tick={{ fontSize: 12, fill: '#9ca3af' }}
                                 tickLine={false}
                                 axisLine={{ stroke: '#e5e7eb' }}
@@ -509,12 +498,7 @@ export default function AdminDashboard() {
                                 axisLine={{ stroke: '#e5e7eb' }}
                             />
                             <Tooltip content={<CustomTooltip />} />
-                            <Legend
-                                formatter={(value) => <span className="text-sm text-neutral-600 dark:text-neutral-300 capitalize">{value}</span>}
-                            />
-                            <Bar dataKey="approved" name="Approved" fill="#10b981" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="pending" name="Pending" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="rejected" name="Rejected" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="value" name="Total Days" fill="#6366f1" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 </motion.div>
@@ -540,7 +524,7 @@ export default function AdminDashboard() {
                         </Link>
                     </div>
                     <div className="space-y-1 max-h-96 overflow-y-auto">
-                        {recentActivities.map((activity) => (
+                        {RECENT_ACTIVITIES.map((activity) => (
                             <ActivityItem key={activity.id} activity={activity} />
                         ))}
                     </div>
@@ -568,7 +552,7 @@ export default function AdminDashboard() {
                         Upcoming Leaves
                     </h3>
                     <div className="space-y-2">
-                        {upcomingLeaves.map((item, index) => (
+                        {UPCOMING_LEAVES.map((item, index) => (
                             <div
                                 key={index}
                                 className="flex items-center justify-between p-3 bg-neutral-50 dark:bg-neutral-800 rounded-xl"

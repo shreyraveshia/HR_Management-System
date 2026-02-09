@@ -11,12 +11,14 @@ import {
     updateUser,
     deleteUser,
     uploadUserProfilePicture,
+    uploadUserDocuments,
     getEmployeesByDepartment,
     getUserStats,
     updateLeaveBalance,
+    deleteUserDocument,
 } from '../controllers/user.controller';
 import { isAuthenticated, authorizeRoles } from '../middlewares/auth.middleware';
-import { uploadProfilePicture } from '../middlewares/upload.middleware';
+import { uploadProfilePicture, uploadUserDocumentsMiddleware } from '../middlewares/upload.middleware';
 import { validate, validateObjectId, validatePagination, validateEmployeeUpdate } from '../middlewares/validate.middleware';
 
 const router = Router();
@@ -112,5 +114,16 @@ router.post(
     uploadProfilePicture,
     uploadUserProfilePicture
 );
+
+router.route('/:id/documents')
+    .post(
+        validate(validateObjectId),
+        uploadUserDocumentsMiddleware,
+        uploadUserDocuments
+    )
+    .delete(
+        validate(validateObjectId),
+        deleteUserDocument
+    );
 
 export default router;

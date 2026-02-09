@@ -1,0 +1,19 @@
+=== Check-in Test Output ===
+
+Connecting to MongoDB...
+MongoDB connected
+Date range: 2026-02-03T18:30:00.000Z to 2026-02-04T18:29:59.999Z
+Existing attendance: None
+
+Recent records (4):
+  1. date=2026-02-26T18:30:00.000Z, status=leave, checkIn=null
+  2. date=2026-02-11T18:30:00.000Z, status=leave, checkIn=null
+  3. date=2026-02-10T18:30:00.000Z, status=leave, checkIn=null
+  4. date=2026-02-09T18:30:00.000Z, status=leave, checkIn=null
+
+--- Testing Save ---
+SUCCESS: Attendance saved!
+
+Disconnected from MongoDB
+
+Output saved to: C:\Users\SHREY\Desktop\HRMS\server\src\scripts\checkin-test-output.txt

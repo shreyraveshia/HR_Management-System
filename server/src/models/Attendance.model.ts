@@ -203,7 +203,7 @@ attendanceSchema.methods.calculateWorkHours = function (): number {
 // PRE-SAVE HOOKS
 // =====================================
 
-attendanceSchema.pre('save', function (next) {
+attendanceSchema.pre('save', function () {
     // Calculate work hours if both checkIn and checkOut exist
     if (this.checkIn && this.checkOut) {
         this.workHours = this.calculateWorkHours();
@@ -217,8 +217,6 @@ attendanceSchema.pre('save', function (next) {
         // Late if after 9:30 AM (9 * 60 + 30 = 570 minutes)
         this.isLate = hours * 60 + minutes > 570;
     }
-
-    next();
 });
 
 // =====================================

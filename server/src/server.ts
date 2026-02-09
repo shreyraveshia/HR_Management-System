@@ -19,6 +19,7 @@ import { connectDB } from './config/database';
 import { errorHandler, notFound } from './middlewares/errorMiddleware';
 import { logger } from './middlewares/logger.middleware';
 import { initializeSocket } from './socket';
+import { initCloudinary } from './utils/cloudinary';
 
 // Import routes
 import authRoutes from './routes/authRoutes';
@@ -27,6 +28,8 @@ import attendanceRoutes from './routes/attendanceRoutes';
 import leaveRoutes from './routes/leaveRoutes';
 import salaryRoutes from './routes/salaryRoutes';
 import analyticsRoutes from './routes/analyticsRoutes';
+import announcementRoutes from './routes/announcement.routes';
+import calendarRoutes from './routes/calendar.routes';
 
 // Load environment variables
 dotenv.config();
@@ -90,6 +93,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/salary', salaryRoutes);
+app.use('/api/announcements', announcementRoutes);
+app.use('/api/calendar', calendarRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
 // Error handling middlewares
@@ -106,6 +111,10 @@ const startServer = async () => {
     try {
         await connectDB();
         logger.info('MongoDB connected successfully');
+
+        // Initialize Cloudinary
+        initCloudinary();
+        logger.info('Cloudinary initialized successfully');
 
         httpServer.listen(PORT, () => {
             logger.info(`Server running on port ${PORT}`);

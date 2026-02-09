@@ -91,6 +91,15 @@ interface IPreferences {
 }
 
 /**
+ * Documents sub-document interface
+ */
+interface IDocuments {
+    idProof?: string;
+    certificates: string[];
+    payslips: string[];
+}
+
+/**
  * Main User interface (document properties)
  */
 export interface IUser {
@@ -98,7 +107,7 @@ export interface IUser {
     employeeId: string;
     email: string;
     password: string;
-    role: 'employee' | 'hr' | 'admin';
+    role: 'employee' | 'hr' | 'admin' | 'manager';
     isVerified: boolean;
     verificationToken?: string;
     resetPasswordToken?: string;
@@ -115,6 +124,9 @@ export interface IUser {
 
     // Leave Balance
     leaveBalance: ILeaveBalance;
+
+    // Documents
+    documents: IDocuments;
 
     // Settings
     preferences: IPreferences;
@@ -425,6 +437,29 @@ const preferencesSchema = new Schema<IPreferences>(
     { _id: false }
 );
 
+/**
+ * Documents sub-schema
+ */
+const documentsSchema = new Schema<IDocuments>(
+    {
+        idProof: {
+            type: String,
+            default: '',
+        },
+        certificates: [
+            {
+                type: String,
+            },
+        ],
+        payslips: [
+            {
+                type: String,
+            },
+        ],
+    },
+    { _id: false }
+);
+
 // =====================================
 // MAIN USER SCHEMA
 // =====================================
@@ -461,8 +496,8 @@ const userSchema = new Schema<IUserDocument, IUserModel, IUserMethods>(
         role: {
             type: String,
             enum: {
-                values: ['employee', 'hr', 'admin'],
-                message: 'Role must be employee, hr, or admin',
+                values: ['employee', 'hr', 'admin', 'manager'],
+                message: 'Role must be employee, hr, admin, or manager',
             },
             default: 'employee',
         },
@@ -495,6 +530,10 @@ const userSchema = new Schema<IUserDocument, IUserModel, IUserMethods>(
         profilePicture: {
             type: String,
             default: '',
+        },
+        documents: {
+            type: documentsSchema,
+            default: () => ({ idProof: '', certificates: [] }),
         },
         leaveBalance: {
             type: leaveBalanceSchema,

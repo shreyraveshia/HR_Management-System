@@ -14,16 +14,21 @@ import nodemailer, { Transporter } from 'nodemailer';
 // =====================================
 
 interface EmailOptions {
-    to: string;
-    subject: string;
-    text?: string;
-    html?: string;
+  to: string;
+  subject: string;
+  text?: string;
+  html?: string;
+  attachments?: Array<{
+    filename: string;
+    content: Buffer | string;
+    contentType?: string;
+  }>;
 }
 
 interface EmailResult {
-    success: boolean;
-    messageId?: string;
-    error?: string;
+  success: boolean;
+  messageId?: string;
+  error?: string;
 }
 
 // =====================================
@@ -35,15 +40,15 @@ interface EmailResult {
  * Uses Gmail SMTP by default, configurable via environment
  */
 const createTransporter = (): Transporter => {
-    return nodemailer.createTransport({
-        host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-        port: parseInt(process.env.EMAIL_PORT || '587', 10),
-        secure: false, // true for 465, false for other ports
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASSWORD,
-        },
-    });
+  return nodemailer.createTransport({
+    host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+    port: parseInt(process.env.EMAIL_PORT || '587', 10),
+    secure: false, // true for 465, false for other ports
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASSWORD,
+    },
+  });
 };
 
 // =====================================
@@ -64,33 +69,35 @@ const createTransporter = (): Transporter => {
  * });
  */
 export const sendEmail = async (options: EmailOptions): Promise<EmailResult> => {
-    try {
-        const transporter = createTransporter();
+  console.log(`📧 Attempting to send email to: ${options.to} | Subject: ${options.subject}`);
+  try {
+    const transporter = createTransporter();
 
-        const mailOptions = {
-            from: `"Dayflow HRMS" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
-            to: options.to,
-            subject: options.subject,
-            text: options.text,
-            html: options.html,
-        };
+    const mailOptions = {
+      from: `"Dayflow HRMS" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+      to: options.to,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+      attachments: options.attachments,
+    };
 
-        const info = await transporter.sendMail(mailOptions);
+    const info = await transporter.sendMail(mailOptions);
 
-        console.log('📧 Email sent:', info.messageId);
+    console.log('📧 Email sent:', info.messageId);
 
-        return {
-            success: true,
-            messageId: info.messageId,
-        };
-    } catch (error) {
-        console.error('❌ Email sending failed:', error);
+    return {
+      success: true,
+      messageId: info.messageId,
+    };
+  } catch (error) {
+    console.error('❌ Email sending failed:', error);
 
-        return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Failed to send email',
-        };
-    }
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to send email',
+    };
+  }
 };
 
 // =====================================
@@ -195,10 +202,10 @@ const baseTemplate = (content: string): string => `
  * Email verification template
  */
 export const verificationEmailTemplate = (
-    name: string,
-    verificationUrl: string
+  name: string,
+  verificationUrl: string
 ): string => {
-    const content = `
+  const content = `
     <h2>Welcome to Dayflow HRMS! 🎉</h2>
     <p>Hi <strong>${name}</strong>,</p>
     <p>Thanks for signing up! Please verify your email address to get started.</p>
@@ -211,17 +218,17 @@ export const verificationEmailTemplate = (
     </div>
     <p>This link will expire in 24 hours.</p>
   `;
-    return baseTemplate(content);
+  return baseTemplate(content);
 };
 
 /**
  * Password reset template
  */
 export const passwordResetTemplate = (
-    name: string,
-    resetUrl: string
+  name: string,
+  resetUrl: string
 ): string => {
-    const content = `
+  const content = `
     <h2>Password Reset Request 🔐</h2>
     <p>Hi <strong>${name}</strong>,</p>
     <p>We received a request to reset your password. Click the button below to create a new password:</p>
@@ -235,24 +242,24 @@ export const passwordResetTemplate = (
     <p><strong>This link will expire in 1 hour.</strong></p>
     <p>If you didn't request a password reset, please ignore this email or contact support if you have concerns.</p>
   `;
-    return baseTemplate(content);
+  return baseTemplate(content);
 };
 
 /**
  * Leave approval notification template
  */
 export const leaveApprovalTemplate = (
-    name: string,
-    status: 'approved' | 'rejected',
-    leaveType: string,
-    startDate: string,
-    endDate: string,
-    comments?: string
+  name: string,
+  status: 'approved' | 'rejected',
+  leaveType: string,
+  startDate: string,
+  endDate: string,
+  comments?: string
 ): string => {
-    const statusColor = status === 'approved' ? '#10b981' : '#ef4444';
-    const statusText = status === 'approved' ? 'Approved ✅' : 'Rejected ❌';
+  const statusColor = status === 'approved' ? '#10b981' : '#ef4444';
+  const statusText = status === 'approved' ? 'Approved ✅' : 'Rejected ❌';
 
-    const content = `
+  const content = `
     <h2>Leave Request ${statusText}</h2>
     <p>Hi <strong>${name}</strong>,</p>
     <p>Your leave request has been <strong style="color: ${statusColor};">${status}</strong>.</p>
@@ -264,19 +271,19 @@ export const leaveApprovalTemplate = (
     </div>
     <p>Log in to your Dayflow HRMS account to view more details.</p>
   `;
-    return baseTemplate(content);
+  return baseTemplate(content);
 };
 
 /**
  * Salary processed notification template
  */
 export const salaryProcessedTemplate = (
-    name: string,
-    month: string,
-    year: number,
-    netSalary: string
+  name: string,
+  month: string,
+  year: number,
+  netSalary: string
 ): string => {
-    const content = `
+  const content = `
     <h2>Salary Processed 💰</h2>
     <p>Hi <strong>${name}</strong>,</p>
     <p>Your salary for <strong>${month} ${year}</strong> has been processed.</p>
@@ -287,17 +294,17 @@ export const salaryProcessedTemplate = (
     </div>
     <p>Log in to your Dayflow HRMS account to download your salary slip.</p>
   `;
-    return baseTemplate(content);
+  return baseTemplate(content);
 };
 
 /**
  * Welcome email template
  */
 export const welcomeEmailTemplate = (
-    name: string,
-    loginUrl: string
+  name: string,
+  loginUrl: string
 ): string => {
-    const content = `
+  const content = `
     <h2>Welcome to the Team! 🎉</h2>
     <p>Hi <strong>${name}</strong>,</p>
     <p>Your account has been created and verified successfully. Welcome to Dayflow HRMS!</p>
@@ -307,7 +314,7 @@ export const welcomeEmailTemplate = (
     </p>
     <p>If you have any questions, feel free to reach out to your HR team.</p>
   `;
-    return baseTemplate(content);
+  return baseTemplate(content);
 };
 
 // =====================================
@@ -318,63 +325,63 @@ export const welcomeEmailTemplate = (
  * Send verification email
  */
 export const sendVerificationEmail = async (
-    email: string,
-    name: string,
-    token: string
+  email: string,
+  name: string,
+  token: string
 ): Promise<EmailResult> => {
-    const verificationUrl = `${process.env.CLIENT_URL}/verify-email/${token}`;
+  const verificationUrl = `${process.env.CLIENT_URL}/verify-email/${token}`;
 
-    return sendEmail({
-        to: email,
-        subject: 'Verify Your Email - Dayflow HRMS',
-        html: verificationEmailTemplate(name, verificationUrl),
-    });
+  return sendEmail({
+    to: email,
+    subject: 'Verify Your Email - Dayflow HRMS',
+    html: verificationEmailTemplate(name, verificationUrl),
+  });
 };
 
 /**
  * Send password reset email
  */
 export const sendPasswordResetEmail = async (
-    email: string,
-    name: string,
-    token: string
+  email: string,
+  name: string,
+  token: string
 ): Promise<EmailResult> => {
-    const resetUrl = `${process.env.CLIENT_URL}/reset-password/${token}`;
+  const resetUrl = `${process.env.CLIENT_URL}/reset-password/${token}`;
 
-    return sendEmail({
-        to: email,
-        subject: 'Reset Your Password - Dayflow HRMS',
-        html: passwordResetTemplate(name, resetUrl),
-    });
+  return sendEmail({
+    to: email,
+    subject: 'Reset Your Password - Dayflow HRMS',
+    html: passwordResetTemplate(name, resetUrl),
+  });
 };
 
 /**
  * Send leave status notification
  */
 export const sendLeaveNotification = async (
-    email: string,
-    name: string,
-    status: 'approved' | 'rejected',
-    leaveType: string,
-    startDate: string,
-    endDate: string,
-    comments?: string
+  email: string,
+  name: string,
+  status: 'approved' | 'rejected',
+  leaveType: string,
+  startDate: string,
+  endDate: string,
+  comments?: string
 ): Promise<EmailResult> => {
-    return sendEmail({
-        to: email,
-        subject: `Leave Request ${status === 'approved' ? 'Approved' : 'Rejected'} - Dayflow HRMS`,
-        html: leaveApprovalTemplate(name, status, leaveType, startDate, endDate, comments),
-    });
+  return sendEmail({
+    to: email,
+    subject: `Leave Request ${status === 'approved' ? 'Approved' : 'Rejected'} - Dayflow HRMS`,
+    html: leaveApprovalTemplate(name, status, leaveType, startDate, endDate, comments),
+  });
 };
 
 export default {
-    sendEmail,
-    sendVerificationEmail,
-    sendPasswordResetEmail,
-    sendLeaveNotification,
-    verificationEmailTemplate,
-    passwordResetTemplate,
-    leaveApprovalTemplate,
-    salaryProcessedTemplate,
-    welcomeEmailTemplate,
+  sendEmail,
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  sendLeaveNotification,
+  verificationEmailTemplate,
+  passwordResetTemplate,
+  leaveApprovalTemplate,
+  salaryProcessedTemplate,
+  welcomeEmailTemplate,
 };
